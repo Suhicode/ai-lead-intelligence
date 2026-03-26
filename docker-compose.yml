@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # ==========================================
+  # Redis: Message Broker & Result Backend
+  # ==========================================
+  redis:
+    image: redis:7-alpine
+    container_name: ailead_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+
+  # ==========================================
+  # PostgreSQL with pgvector extension
+  # ==========================================
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ailead_postgres
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: ai_lead_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: always
+
+  # ==========================================
+  # FastAPI Application Gateway
+  # ==========================================
+  api:
+    build: .
+    container_name: ailead_api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://user:password@postgres:5432/ai_lead_db
+      - REDIS_URL=redis://redis:6379/0
+      - LLM_PROVIDER=openrouter
+      - OPENROUTER_MODEL=openai/gpt-4o
+      - AUTH_MODE=dev
+    depends_on:
+      - postgres
+      - redis
+    restart: always
+
+  # ==========================================
+  # Celery Async Worker Fleet
+  # ==========================================
+  worker:
+    build: .
+    container_name: ailead_worker
+    command: celery -A app.workers.celery_app worker -Q orchestrator_queue --loglevel=info --concurrency=2
+    environment:
+      - DATABASE_URL=postgresql://user:password@postgres:5432/ai_lead_db
+      - REDIS_URL=redis://redis:6379/0
+      - LLM_PROVIDER=openrouter
+      - OPENROUTER_MODEL=openai/gpt-4o
+    depends_on:
+      - postgres
+      - redis
+    restart: always
+
+volumes:
+  redis_data:
+  postgres_data:

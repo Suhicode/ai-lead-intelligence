@@ -1,10 +1,40 @@
-# Python-generated files
+# LeadIntel AI — .gitignore
+
+# Python-generated
 __pycache__/
 *.py[oc]
 build/
 dist/
 wheels/
 *.egg-info
+.pytest_cache/
+.mypy_cache/
 
 # Virtual environments
-.venv
+.venv/
+venv/
+env/
+
+# Databases (LeadIntel uses SQLite by default)
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+
+# Logs & Temporary
+*.log
+*.txt
+*.tmp
+trace.log
+err.txt
+error.txt
+alembic_error.txt
+structure.txt
+
+# OS-specific
+.DS_Store
+Thumbs.db
